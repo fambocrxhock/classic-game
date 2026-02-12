@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>五合一经典游戏</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ===== 全局样式 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #f0f0f0;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 20px;
+        }
+        h1 {
+            font-size: clamp(1.8rem, 5vw, 2.8rem);
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00dbde, #fc00ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        .subtitle {
+            font-size: clamp(0.9rem, 3vw, 1.2rem);
+            opacity: 0.8;
+        }
+        .game-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+            padding: 0 10px;
+        }
+        .game-btn {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 12px 15px;
+            font-size: 0.9rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            min-width: 100px;
+            justify-content: center;
+            font-weight: 500;
+        }
+        .game-btn.active {
+            background: linear-gradient(90deg, #00dbde, #fc00ff);
+            border-color: transparent;
+            box-shadow: 0 5px 15px rgba(0,219,222,0.3);
+        }
+        .game-container {
+            background: rgba(20,20,40,0.7);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            min-height: 500px;
+            display: none;
+            margin-bottom: 20px;
+        }
+        .game-container.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .game-title {
+            font-size: clamp(1.3rem, 3.5vw, 2rem);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .game-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .control-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            min-height: 44px;
+            min-width: 44px;
+        }
+        .control-btn:active {
+            background: rgba(255,255,255,0.2);
+            transform: scale(0.98);
+        }
+        .game-content {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .game-board {
+            flex: 1;
+            min-width: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .canvas-container {
+            position: relative;
+            margin: 0 auto;
+            max-width: 100%;
+        }
+        canvas {
+            background: rgba(10,10,30,0.9);
+            border-radius: 8px;
+            display: block;
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .game-info {
+            flex: 0 0 250px;
+            background: rgba(30,30,60,0.7);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .info-section {
+            margin-bottom: 20px;
+        }
+        .info-title {
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            color: #00dbde;
+        }
+        .score-display {
+            font-size: 2.2rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 8px 0;
+        }
+        .instructions {
+            line-height: 1.5;
+            font-size: 0.9rem;
+        }
+        .instructions li {
+            margin-bottom: 6px;
+            padding-left: 5px;
+        }
+        /* 移动控制面板 */
+        .mobile-controls, .tetris-controls, .plane-controls {
+            display: none;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 300px;
+        }
+        .dpad-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            gap: 8px;
+            max-width: 200px;
+            margin: 0 auto;
+        }
+        .dpad-btn {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            min-height: 60px;
+            font-size: 1.5rem;
+            transition: 0.2s;
+        }
+        .dpad-btn:active {
+            background: rgba(255,255,255,0.3);
+            transform: scale(0.95);
+        }
+        .dpad-up { grid-column: 2; grid-row: 1; }
+        .dpad-left { grid-column: 1; grid-row: 2; }
+        .dpad-center { grid-column: 2; grid-row: 2; background: rgba(255,255,255,0.1); }
+        .dpad-right { grid-column: 3; grid-row: 2; }
+        .dpad-down { grid-column: 2; grid-row: 3; }
+        .tetris-buttons, .plane-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+        .tetris-btn, .plane-btn {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            border-radius: 8px;
+            padding: 15px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            font-size: 0.8rem;
+            min-height: 70px;
+        }
+        .plane-buttons {
+            grid-template-columns: 1fr 1fr;
+        }
+        .mobile-notice {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #aaa;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            display: none;
+        }
+        .game-status {
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        .status-playing { background: rgba(0,255,0,0.2); color: #00ff00; }
+        .status-won { background: rgba(255,215,0,0.3); color: #ffd700; animation: pulse 1.5s infinite; }
+        .status-lost { background: rgba(255,0,0,0.2); color: #ff5555; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+        .touch-indicator {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(0,219,222,0.3);
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0);
+            transition: transform 0.2s, opacity 0.2s;
+            z-index: 100;
+        }
+        @media (max-width: 768px) {
+            .game-content { flex-direction: column; }
+            .game-info { order: -1; width: 100%; }
+            .mobile-controls, .tetris-controls, .plane-controls { display: block; }
+            .mobile-notice { display: block; }
+            #snake-canvas, #river-canvas, #plane-canvas { width: 300px !important; height: 300px !important; }
+            #tetris-canvas { width: 250px !important; height: 500px !important; }
+            #minesweeper-canvas { width: 300px !important; height: 300px !important; }
+        }
+        .no-select {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="no-select">
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-gamepad"></i> 五合一经典游戏</h1>
+            <p class="subtitle">俄罗斯方块 · 贪吃蛇 · 扫雷 · 过河 · 飞机躲避</p>
+        </header>
+        
+        <div class="game-selector">
+            <button class="game-btn active" data-game="tetris"><i class="fas fa-th-large"></i> 俄罗斯方块</button>
+            <button class="game-btn" data-game="snake"><i class="fas fa-snake"></i> 贪吃蛇</button>
+            <button class="game-btn" data-game="minesweeper"><i class="fas fa-bomb"></i> 扫雷</button>
+            <button class="game-btn" data-game="river"><i class="fas fa-water"></i> 过河</button>
+            <button class="game-btn" data-game="plane"><i class="fas fa-plane"></i> 飞机躲避</button>
+        </div>
+        
+        <!-- ===== 1. 俄罗斯方块 ===== -->
+        <div id="tetris-game" class="game-container active">
+            <div class="game-header">
+                <h2 class="game-title"><i class="fas fa-th-large"></i> 俄罗斯方块</h2>
+                <div class="game-controls">
+                    <button class="control-btn" id="tetris-start"><i class="fas fa-play"></i> 开始</button>
+                    <button class="control-btn" id="tetris-pause"><i class="fas fa-pause"></i> 暂停</button>
+                    <button class="control-btn" id="tetris-restart"><i class="fas fa-redo"></i> 重开</button>
+                </div>
+            </div>
+            <div class="game-content">
+                <div class="game-board">
+                    <canvas id="tetris-canvas" width="300" height="600"></canvas>
+                    <div class="tetris-controls">
+                        <div class="tetris-buttons">
+                            <button class="tetris-btn" data-action="left"><i class="fas fa-arrow-left"></i><span>左</span></button>
+                            <button class="tetris-btn" data-action="right"><i class="fas fa-arrow-right"></i><span>右</span></button>
+                            <button class="tetris-btn" data-action="rotate"><i class="fas fa-redo"></i><span>旋转</span></button>
+                            <button class="tetris-btn" data-action="down"><i class="fas fa-arrow-down"></i><span>下落</span></button>
+                            <button class="tetris-btn" data-action="hardDrop"><i class="fas fa-angle-double-down"></i><span>速降</span></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="game-info">
+                    <div class="info-section"><h3>得分</h3><div class="score-display" id="tetris-score">0</div></div>
+                    <div class="info-section"><h3>下一个</h3><canvas id="next-tetromino" width="100" height="100"></canvas></div>
+                    <div class="info-section"><h3>操作</h3><ul class="instructions">
+                        <li>←→移动  ↑旋转  ↓加速  空格速降</li>
+                        <li>移动设备：按钮/滑动</li>
+                    </ul></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ===== 2. 贪吃蛇 ===== -->
+        <div id="snake-game" class="game-container">
+            <div class="game-header">
+                <h2 class="game-title"><i class="fas fa-snake"></i> 贪吃蛇</h2>
+                <div class="game-controls">
+                    <button class="control-btn" id="snake-start"><i class="fas fa-play"></i> 开始</button>
+                    <button class="control-btn" id="snake-pause"><i class="fas fa-pause"></i> 暂停</button>
+                    <button class="control-btn" id="snake-restart"><i class="fas fa-redo"></i> 重开</button>
+                </div>
+            </div>
+            <div class="game-content">
+                <div class="game-board">
+                    <canvas id="snake-canvas" width="600" height="600"></canvas>
+                    <div class="mobile-controls">
+                        <div class="dpad-container">
+                            <button class="dpad-btn dpad-up" data-direction="up"><i class="fas fa-arrow-up"></i></button>
+                            <button class="dpad-btn dpad-left" data-direction="left"><i class="fas fa-arrow-left"></i></button>
+                            <button class="dpad-btn dpad-center">方向</button>
+                            <button class="dpad-btn dpad-right" data-direction="right"><i class="fas fa-arrow-right"></i></button>
+                            <button class="dpad-btn dpad-down" data-direction="down"><i class="fas fa-arrow-down"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="game-info">
+                    <div class="info-section"><h3>得分</h3><div class="score-display" id="snake-score">0</div></div>
+                    <div class="info-section"><h3>长度</h3><div class="score-display" id="snake-length">3</div></div>
+                    <div class="info-section"><h3>操作</h3><ul class="instructions">
+                        <li>方向键/WASD移动</li>
+                        <li>移动设备：方向键/滑动</li>
+                        <li>吃到食物增加长度/得分</li>
+                    </ul></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ===== 3. 扫雷 ===== -->
+        <div id="minesweeper-game" class="game-container">
+            <div class="game-header">
+                <h2 class="game-title"><i class="fas fa-bomb"></i> 扫雷</h2>
+                <div class="game-controls">
+                    <button class="control-btn" id="minesweeper-start"><i class="fas fa-play"></i> 开始</button>
+                    <button class="control-btn" id="minesweeper-restart"><i class="fas fa-redo"></i> 重开</button>
+                </div>
+            </div>
+            <div class="game-content">
+                <div class="game-board">
+                    <canvas id="minesweeper-canvas" width="450" height="450"></canvas>
+                    <div style="display:flex; gap:10px; margin-top:10px;">
+                        <button class="control-btn" data-difficulty="easy">简单</button>
+                        <button class="control-btn" data-difficulty="medium">中等</button>
+                        <button class="control-btn" data-difficulty="hard">困难</button>
+                    </div>
+                </div>
+                <div class="game-info">
+                    <div class="info-section"><h3>状态</h3><div class="score-display" id="minesweeper-status">准备</div></div>
+                    <div class="info-section"><h3>剩余雷</h3><div class="score-display" id="mines-left">10</div></div>
+                    <div class="info-section"><h3>操作</h3><ul class="instructions">
+                        <li>左键：翻开格子</li>
+                        <li>右键：标记地雷</li>
+                        <li>数字表示周围雷数</li>
+                    </ul></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ===== 4. 过河游戏 ===== -->
+        <div id="river-game" class="game-container">
+            <div class="game-header">
+                <h2 class="game-title"><i class="fas fa-water"></i> 过河游戏</h2>
+                <div class="game-controls">
+                    <button class="control-btn" id="river-start"><i class="fas fa-play"></i> 开始</button>
+                    <button class="control-btn" id="river-restart"><i class="fas fa-redo"></i> 重开</button>
+                </div>
+            </div>
+            <div class="game-content">
+                <div class="game-board">
+                    <div class="game-status" id="river-status">准备开始</div>
+                    <canvas id="river-canvas" width="400" height="500"></canvas>
+                    <div class="mobile-controls">
+                        <div class="dpad-container">
+                            <button class="dpad-btn dpad-up" data-direction="up"><i class="fas fa-arrow-up"></i></button>
+                            <button class="dpad-btn dpad-left" data-direction="left"><i class="fas fa-arrow-left"></i></button>
+                            <button class="dpad-btn dpad-center">移动</button>
+                            <button class="dpad-btn dpad-right" data-direction="right"><i class="fas fa-arrow-right"></i></button>
+                            <button class="dpad-btn dpad-down" data-direction="down"><i class="fas fa-arrow-down"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="game-info">
+                    <div class="info-section"><h3>步数</h3><div class="score-display" id="river-steps">0</div></div>
+                    <div class="info-section"><h3>规则</h3><ul class="instructions">
+                        <li>黑色=石头  蓝色=河水(死)</li>
+                        <li>黄色=终点  绿色=你</li>
+                        <li>方向键/滑动移动</li>
+                        <li>到达终点胜利</li>
+                    </ul></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ===== 5. 飞机躲避 ===== -->
+        <div id="plane-game" class="game-container">
+            <div class="game-header">
+                <h2 class="game-title"><i class="fas fa-plane"></i> 飞机躲避</h2>
+                <div class="game-controls">
+                    <button class="control-btn" id="plane-start"><i class="fas fa-play"></i> 开始</button>
+                    <button class="control-btn" id="plane-pause"><i class="fas fa-pause"></i> 暂停</button>
+                    <button class="control-btn" id="plane-restart"><i class="fas fa-redo"></i> 重开</button>
+                </div>
+            </div>
+            <div class="game-content">
+                <div class="game-board">
+                    <canvas id="plane-canvas" width="400" height="600"></canvas>
+                    <div class="plane-controls">
+                        <div class="plane-buttons">
+                            <button class="plane-btn" data-direction="left"><i class="fas fa-arrow-left"></i> 左移</button>
+                            <button class="plane-btn" data-direction="right"><i class="fas fa-arrow-right"></i> 右移</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="game-info">
+                    <div class="info-section"><h3>得分</h3><div class="score-display" id="plane-score">0</div></div>
+                    <div class="info-section"><h3>状态</h3><div class="game-status" id="plane-status">准备</div></div>
+                    <div class="info-section"><h3>操作</h3><ul class="instructions">
+                        <li>←→ 或 A/D 移动</li>
+                        <li>移动设备：按钮/滑动</li>
+                        <li>躲避红色敌机</li>
+                        <li>时间越长得分越高</li>
+                    </ul></div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>五合一经典游戏 · 触屏优化 | 纯HTML/Canvas/JavaScript</p>
+        </footer>
+    </div>
+    
+    <div id="touch-indicator" class="touch-indicator"></div>
+
+    <script>
+        // ========== 全局触摸反馈 ==========
+        const touchIndicator = document.getElementById('touch-indicator');
+        function showTouchIndicator(x, y) {
+            touchIndicator.style.left = x - 30 + 'px';
+            touchIndicator.style.top = y - 30 + 'px';
+            touchIndicator.style.opacity = '1';
+            touchIndicator.style.transform = 'scale(1)';
+            setTimeout(() => {
+                touchIndicator.style.opacity = '0';
+                touchIndicator.style.transform = 'scale(0)';
+            }, 300);
+        }
+
+        // ========== 游戏切换 ==========
+        document.querySelectorAll('.game-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.game-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.game-container').forEach(c => c.classList.remove('active'));
+                document.getElementById(this.dataset.game + '-game').classList.add('active');
+            });
+        });
+
+        // ========== 1. 俄罗斯方块 (移动优化版) ==========
+        class TetrisGame {
+            constructor() {
+                this.canvas = document.getElementById('tetris-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.nextCanvas = document.getElementById('next-tetromino');
+                this.nextCtx = this.nextCanvas.getContext('2d');
+                this.scoreEl = document.getElementById('tetris-score');
+                this.score = 0;
+                this.level = 1;
+                this.gameOver = false;
+                this.isPaused = false;
+                this.dropInterval = 1000;
+                this.dropStart = Date.now();
+                this.board = Array(20).fill().map(() => Array(10).fill(0));
+                this.tetrominos = [
+                    { shape: [[1,1,1,1]], color: '#00f5ff' },
+                    { shape: [[1,1],[1,1]], color: '#ffff00' },
+                    { shape: [[0,1,0],[1,1,1]], color: '#9b30ff' },
+                    { shape: [[1,0,0],[1,1,1]], color: '#ff7f00' },
+                    { shape: [[0,0,1],[1,1,1]], color: '#0000ff' },
+                    { shape: [[0,1,1],[1,1,0]], color: '#00ff00' },
+                    { shape: [[1,1,0],[0,1,1]], color: '#ff0000' }
+                ];
+                this.nextTetromino = this.tetrominos[Math.floor(Math.random() * this.tetrominos.length)];
+                this.createTetromino();
+                this.initEvents();
+                this.draw();
+            }
+            initEvents() {
+                document.getElementById('tetris-start').addEventListener('click', () => this.start());
+                document.getElementById('tetris-pause').addEventListener('click', () => this.togglePause());
+                document.getElementById('tetris-restart').addEventListener('click', () => this.reset());
+                document.querySelectorAll('#tetris-game .tetris-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const action = btn.dataset.action;
+                        if (action === 'left') this.move(-1);
+                        else if (action === 'right') this.move(1);
+                        else if (action === 'rotate') this.rotate();
+                        else if (action === 'down') this.drop();
+                        else if (action === 'hardDrop') this.hardDrop();
+                    });
+                });
+                // 键盘
+                document.addEventListener('keydown', (e) => {
+                    if (!this.gameOver && !this.isPaused) {
+                        if (e.key === 'ArrowLeft') { this.move(-1); e.preventDefault(); }
+                        if (e.key === 'ArrowRight') { this.move(1); e.preventDefault(); }
+                        if (e.key === 'ArrowDown') { this.drop(); e.preventDefault(); }
+                        if (e.key === 'ArrowUp') { this.rotate(); e.preventDefault(); }
+                        if (e.key === ' ') { this.hardDrop(); e.preventDefault(); }
+                    }
+                });
+                // 触摸滑动
+                let touchStartX = 0, touchStartY = 0;
+                this.canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                    showTouchIndicator(touchStartX, touchStartY);
+                }, { passive: false });
+                this.canvas.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    let deltaX = e.changedTouches[0].clientX - touchStartX;
+                    let deltaY = e.changedTouches[0].clientY - touchStartY;
+                    if (Math.abs(deltaX) > 30 || Math.abs(deltaY) > 30) {
+                        if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                            if (deltaX > 0) this.move(1); else this.move(-1);
+                        } else {
+                            if (deltaY > 0) this.drop(); else this.rotate();
+                        }
+                    }
+                }, { passive: false });
+            }
+            createTetromino() {
+                this.currentTetromino = this.nextTetromino;
+                this.nextTetromino = this.tetrominos[Math.floor(Math.random() * this.tetrominos.length)];
+                this.currentX = Math.floor(10/2) - Math.floor(this.currentTetromino.shape[0].length/2);
+                this.currentY = 0;
+                if (this.collision()) this.gameOver = true;
+                this.drawNext();
+            }
+            drawNext() {
+                this.nextCtx.clearRect(0,0,100,100);
+                let shape = this.nextTetromino.shape;
+                let offX = (100 - shape[0].length*20)/2;
+                let offY = (100 - shape.length*20)/2;
+                this.nextCtx.fillStyle = this.nextTetromino.color;
+                for (let y=0; y<shape.length; y++) {
+                    for (let x=0; x<shape[y].length; x++) {
+                        if (shape[y][x]) {
+                            this.nextCtx.fillRect(offX+x*20, offY+y*20, 18,18);
+                            this.nextCtx.strokeStyle = '#fff';
+                            this.nextCtx.strokeRect(offX+x*20, offY+y*20, 20,20);
+                        }
+                    }
+                }
+            }
+            draw() {
+                this.ctx.clearRect(0,0,300,600);
+                // 已固定的方块
+                for (let y=0; y<20; y++) {
+                    for (let x=0; x<10; x++) {
+                        if (this.board[y][x]) {
+                            this.ctx.fillStyle = this.board[y][x];
+                            this.ctx.fillRect(x*30, y*30, 29,29);
+                            this.ctx.strokeStyle = '#fff';
+                            this.ctx.strokeRect(x*30, y*30, 30,30);
+                        }
+                    }
+                }
+                // 当前方块
+                if (this.currentTetromino && !this.gameOver) {
+                    this.ctx.fillStyle = this.currentTetromino.color;
+                    for (let y=0; y<this.currentTetromino.shape.length; y++) {
+                        for (let x=0; x<this.currentTetromino.shape[y].length; x++) {
+                            if (this.currentTetromino.shape[y][x]) {
+                                this.ctx.fillRect((this.currentX+x)*30, (this.currentY+y)*30, 29,29);
+                                this.ctx.strokeStyle = '#fff';
+                                this.ctx.strokeRect((this.currentX+x)*30, (this.currentY+y)*30, 30,30);
+                            }
+                        }
+                    }
+                }
+            }
+            collision() {
+                for (let y=0; y<this.currentTetromino.shape.length; y++) {
+                    for (let x=0; x<this.currentTetromino.shape[y].length; x++) {
+                        if (this.currentTetromino.shape[y][x]) {
+                            let newX = this.currentX + x;
+                            let newY = this.currentY + y;
+                            if (newX<0 || newX>=10 || newY>=20) return true;
+                            if (newY>=0 && this.board[newY][newX]) return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            move(dx) {
+                this.currentX += dx;
+                if (this.collision()) this.currentX -= dx;
+                this.draw();
+            }
+            rotate() {
+                let shape = this.currentTetromino.shape;
+                let rotated = Array(shape[0].length).fill().map(() => Array(shape.length).fill(0));
+                for (let y=0; y<shape.length; y++) {
+                    for (let x=0; x<shape[y].length; x++) {
+                        rotated[x][shape.length-1-y] = shape[y][x];
+                    }
+                }
+                let backup = this.currentTetromino.shape;
+                this.currentTetromino.shape = rotated;
+                if (this.collision()) this.currentTetromino.shape = backup;
+                this.draw();
+            }
+            drop() {
+                this.currentY++;
+                if (this.collision()) {
+                    this.currentY--;
+                    this.lock();
+                    this.createTetromino();
+                    this.clearLines();
+                }
+                this.draw();
+            }
+            hardDrop() {
+                while (!this.collision()) this.currentY++;
+                this.currentY--;
+                this.lock();
+                this.createTetromino();
+                this.clearLines();
+                this.draw();
+            }
+            lock() {
+                for (let y=0; y<this.currentTetromino.shape.length; y++) {
+                    for (let x=0; x<this.currentTetromino.shape[y].length; x++) {
+                        if (this.currentTetromino.shape[y][x]) {
+                            let ny = this.currentY + y;
+                            let nx = this.currentX + x;
+                            if (ny>=0) this.board[ny][nx] = this.currentTetromino.color;
+                        }
+                    }
+                }
+            }
+            clearLines() {
+                let lines = 0;
+                for (let y=19; y>=0; y--) {
+                    if (this.board[y].every(cell => cell !== 0)) {
+                        this.board.splice(y,1);
+                        this.board.unshift(Array(10).fill(0));
+                        lines++;
+                        y++;
+                    }
+                }
+                if (lines>0) {
+                    this.score += lines * 100 * this.level;
+                    this.scoreEl.innerText = this.score;
+                    this.level = Math.floor(this.score/500)+1;
+                    this.dropInterval = Math.max(100, 1000 - (this.level-1)*100);
+                }
+            }
+            start() { 
+                if (this.gameOver) this.reset();
+                this.isPaused = false; 
+                this.gameOver = false;
+                this.loop();
+            }
+            togglePause() { this.isPaused = !this.isPaused; if (!this.isPaused) this.loop(); }
+            reset() {
+                this.board = Array(20).fill().map(()=>Array(10).fill(0));
+                this.score = 0; this.level = 1; this.dropInterval = 1000;
+                this.gameOver = false; this.isPaused = false;
+                this.scoreEl.innerText = '0';
+                this.nextTetromino = this.tetrominos[Math.floor(Math.random()*this.tetrominos.length)];
+                this.createTetromino();
+                this.draw();
+            }
+            loop() {
+                if (this.gameOver || this.isPaused) return;
+                let now = Date.now();
+                if (now - this.dropStart > this.dropInterval) {
+                    this.drop();
+                    this.dropStart = now;
+                }
+                requestAnimationFrame(() => this.loop());
+            }
+        }
+
+        // ========== 2. 贪吃蛇 (移动优化版) ==========
+        class SnakeGame {
+            constructor() {
+                this.canvas = document.getElementById('snake-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.scoreEl = document.getElementById('snake-score');
+                this.lengthEl = document.getElementById('snake-length');
+                this.score = 0; this.snakeLength = 3;
+                this.gameOver = false; this.isPaused = false;
+                this.gridSize = 20; this.tileCount = 30;
+                this.snake = [{x:15, y:15}];
+                this.direction = {x:0, y:0};
+                this.food = this.generateFood();
+                this.speed = 10;
+                this.initEvents();
+                this.draw();
+            }
+            generateFood() {
+                let food, onSnake;
+                do {
+                    onSnake = false;
+                    food = { x: Math.floor(Math.random()*this.tileCount), y: Math.floor(Math.random()*this.tileCount) };
+                    for (let s of this.snake) if (s.x===food.x && s.y===food.y) { onSnake=true; break; }
+                } while (onSnake);
+                return food;
+            }
+            initEvents() {
+                document.getElementById('snake-start').addEventListener('click',()=>this.start());
+                document.getElementById('snake-pause').addEventListener('click',()=>this.togglePause());
+                document.getElementById('snake-restart').addEventListener('click',()=>this.reset());
+                document.querySelectorAll('#snake-game .dpad-btn[data-direction]').forEach(btn=>{
+                    btn.addEventListener('click',(e)=>{
+                        let dir = btn.dataset.direction;
+                        if (dir==='up' && this.direction.y===0) this.direction = {x:0, y:-1};
+                        if (dir==='down' && this.direction.y===0) this.direction = {x:0, y:1};
+                        if (dir==='left' && this.direction.x===0) this.direction = {x:-1, y:0};
+                        if (dir==='right' && this.direction.x===0) this.direction = {x:1, y:0};
+                    });
+                });
+                document.addEventListener('keydown', (e)=>{
+                    if (this.gameOver || this.isPaused) return;
+                    let key = e.key;
+                    if (key === 'ArrowUp' || key === 'w' || key === 'W') { if(this.direction.y===0) this.direction = {x:0, y:-1}; e.preventDefault(); }
+                    if (key === 'ArrowDown' || key === 's' || key === 'S') { if(this.direction.y===0) this.direction = {x:0, y:1}; e.preventDefault(); }
+                    if (key === 'ArrowLeft' || key === 'a' || key === 'A') { if(this.direction.x===0) this.direction = {x:-1, y:0}; e.preventDefault(); }
+                    if (key === 'ArrowRight' || key === 'd' || key === 'D') { if(this.direction.x===0) this.direction = {x:1, y:0}; e.preventDefault(); }
+                });
+                // 触摸滑动
+                let touchX, touchY;
+                this.canvas.addEventListener('touchstart', (e)=>{
+                    e.preventDefault();
+                    touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
+                    showTouchIndicator(touchX, touchY);
+                }, {passive:false});
+                this.canvas.addEventListener('touchend', (e)=>{
+                    e.preventDefault();
+                    let dx = e.changedTouches[0].clientX - touchX;
+                    let dy = e.changedTouches[0].clientY - touchY;
+                    if (Math.abs(dx)>30 || Math.abs(dy)>30) {
+                        if (Math.abs(dx) > Math.abs(dy)) {
+                            if (dx>0 && this.direction.x===0) this.direction = {x:1, y:0};
+                            else if (dx<0 && this.direction.x===0) this.direction = {x:-1, y:0};
+                        } else {
+                            if (dy>0 && this.direction.y===0) this.direction = {x:0, y:1};
+                            else if (dy<0 && this.direction.y===0) this.direction = {x:0, y:-1};
+                        }
+                    }
+                }, {passive:false});
+            }
+            draw() {
+                this.ctx.fillStyle = '#0a0a1e'; this.ctx.fillRect(0,0,600,600);
+                // 网格
+                this.ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+                for (let i=0;i<this.tileCount;i++) for (let j=0;j<this.tileCount;j++) this.ctx.strokeRect(i*20,j*20,20,20);
+                // 蛇
+                for (let i=0;i<this.snake.length;i++) {
+                    this.ctx.fillStyle = i===0 ? '#00ff00' : '#00cc00';
+                    this.ctx.fillRect(this.snake[i].x*20, this.snake[i].y*20, 18,18);
+                }
+                // 食物
+                this.ctx.fillStyle = '#ff0000';
+                this.ctx.fillRect(this.food.x*20, this.food.y*20, 18,18);
+            }
+            update() {
+                let head = {x: this.snake[0].x + this.direction.x, y: this.snake[0].y + this.direction.y};
+                if (head.x<0 || head.x>=this.tileCount || head.y<0 || head.y>=this.tileCount) { this.gameOver = true; alert('撞墙了！得分:'+this.score); return; }
+                for (let s of this.snake) if (s.x===head.x && s.y===head.y) { this.gameOver = true; alert('撞到自己！得分:'+this.score); return; }
+                this.snake.unshift(head);
+                if (head.x===this.food.x && head.y===this.food.y) {
+                    this.score += 10; this.snakeLength++;
+                    this.scoreEl.innerText = this.score; this.lengthEl.innerText = this.snakeLength;
+                    this.food = this.generateFood();
+                    if (this.snakeLength % 5 === 0) this.speed += 2;
+                } else {
+                    this.snake.pop();
+                }
+                this.draw();
+            }
+            start() { if (this.gameOver) this.reset(); this.isPaused=false; this.gameOver=false; if (this.direction.x===0 && this.direction.y===0) this.direction={x:1,y:0}; this.loop(); }
+            togglePause() { this.isPaused = !this.isPaused; if (!this.isPaused) this.loop(); }
+            reset() {
+                this.snake = [{x:15,y:15}]; this.direction={x:0,y:0}; this.food=this.generateFood();
+                this.score=0; this.snakeLength=3; this.speed=10;
+                this.gameOver=false; this.isPaused=false;
+                this.scoreEl.innerText='0'; this.lengthEl.innerText='3';
+                this.draw();
+            }
+            loop() {
+                if (this.gameOver || this.isPaused) return;
+                this.update();
+                setTimeout(()=> requestAnimationFrame(()=>this.loop()), 1000/this.speed);
+            }
+        }
+
+        // ========== 3. 扫雷 (基础版) ==========
+        class MinesweeperGame {
+            constructor() {
+                this.canvas = document.getElementById('minesweeper-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.statusEl = document.getElementById('minesweeper-status');
+                this.minesLeftEl = document.getElementById('mines-left');
+                this.rows = 10; this.cols = 10; this.totalMines = 10; this.minesLeft = this.totalMines;
+                this.gameOver = false; this.gameWon = false; this.firstClick = true;
+                this.gridSize = 30;
+                this.canvas.width = this.cols * this.gridSize;
+                this.canvas.height = this.rows * this.gridSize;
+                this.initBoard();
+                this.initEvents();
+                this.draw();
+            }
+            initBoard() {
+                this.board = [];
+                for (let r=0; r<this.rows; r++) {
+                    this.board[r] = [];
+                    for (let c=0; c<this.cols; c++) {
+                        this.board[r][c] = { isMine: false, isRevealed: false, isFlagged: false, neighborMines: 0 };
+                    }
+                }
+            }
+            placeMines(firstRow, firstCol) {
+                let placed = 0;
+                while (placed < this.totalMines) {
+                    let r = Math.floor(Math.random() * this.rows);
+                    let c = Math.floor(Math.random() * this.cols);
+                    if ((r!==firstRow || c!==firstCol) && !this.board[r][c].isMine) {
+                        this.board[r][c].isMine = true;
+                        placed++;
+                        for (let dr=-1; dr<=1; dr++) for (let dc=-1; dc<=1; dc++) {
+                            let nr = r+dr, nc = c+dc;
+                            if (nr>=0 && nr<this.rows && nc>=0 && nc<this.cols) this.board[nr][nc].neighborMines++;
+                        }
+                    }
+                }
+            }
+            draw() {
+                this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
+                for (let r=0; r<this.rows; r++) {
+                    for (let c=0; c<this.cols; c++) {
+                        let cell = this.board[r][c];
+                        let x = c*this.gridSize, y = r*this.gridSize;
+                        if (cell.isRevealed) {
+                            this.ctx.fillStyle = '#162447';
+                            this.ctx.fillRect(x,y,this.gridSize-1,this.gridSize-1);
+                            if (cell.isMine) {
+                                this.ctx.fillStyle = '#ff0000';
+                                this.ctx.beginPath(); this.ctx.arc(x+15,y+15,8,0,2*Math.PI); this.ctx.fill();
+                            } else if (cell.neighborMines > 0) {
+                                this.ctx.fillStyle = ['#0000ff','#008000','#ff0000','#000080','#800000','#008080','#000000','#808080'][cell.neighborMines-1];
+                                this.ctx.font = 'bold 18px Arial'; this.ctx.textAlign = 'center'; this.ctx.textBaseline = 'middle';
+                                this.ctx.fillText(cell.neighborMines, x+15, y+15);
+                            }
+                        } else {
+                            this.ctx.fillStyle = '#0f3460';
+                            this.ctx.fillRect(x,y,this.gridSize-1,this.gridSize-1);
+                            if (cell.isFlagged) {
+                                this.ctx.fillStyle = '#ffcc00';
+                                this.ctx.beginPath();
+                                this.ctx.moveTo(x+15,y+5); this.ctx.lineTo(x+5,y+25); this.ctx.lineTo(x+25,y+25);
+                                this.ctx.closePath(); this.ctx.fill();
+                            }
+                        }
+                        this.ctx.strokeStyle = '#1f4068'; this.ctx.strokeRect(x,y,this.gridSize,this.gridSize);
+                    }
+                }
+            }
+            revealCell(row, col) {
+                if (row<0||row>=this.rows||col<0||col>=this.cols) return;
+                let cell = this.board[row][col];
+                if (cell.isRevealed || cell.isFlagged) return;
+                cell.isRevealed = true;
+                if (cell.isMine) {
+                    this.gameOver = true; this.statusEl.innerText = '踩雷了';
+                    return;
+                }
+                if (cell.neighborMines === 0) {
+                    for (let dr=-1; dr<=1; dr++) for (let dc=-1; dc<=1; dc++) this.revealCell(row+dr, col+dc);
+                }
+            }
+            checkWin() {
+                for (let r=0; r<this.rows; r++) for (let c=0; c<this.cols; c++) {
+                    let cell = this.board[r][c];
+                    if (!cell.isMine && !cell.isRevealed) return false;
+                }
+                return true;
+            }
+            initEvents() {
+                document.getElementById('minesweeper-start').addEventListener('click',()=>this.reset());
+                document.getElementById('minesweeper-restart').addEventListener('click',()=>this.reset());
+                document.querySelectorAll('#minesweeper-game [data-difficulty]').forEach(btn=>{
+                    btn.addEventListener('click',()=>{
+                        let diff = btn.dataset.difficulty;
+                        if (diff==='easy') { this.rows=10; this.cols=10; this.totalMines=10; }
+                        if (diff==='medium') { this.rows=15; this.cols=15; this.totalMines=20; }
+                        if (diff==='hard') { this.rows=20; this.cols=20; this.totalMines=30; }
+                        this.canvas.width = this.cols*30; this.canvas.height = this.rows*30;
+                        this.reset();
+                    });
+                });
+                this.canvas.addEventListener('click', (e)=>{
+                    if (this.gameOver) return;
+                    let rect = this.canvas.getBoundingClientRect();
+                    let x = e.clientX - rect.left, y = e.clientY - rect.top;
+                    let col = Math.floor(x/this.gridSize), row = Math.floor(y/this.gridSize);
+                    if (this.firstClick) {
+                        this.placeMines(row, col);
+                        this.firstClick = false;
+                        this.statusEl.innerText = '游戏中';
+                    }
+                    this.revealCell(row, col);
+                    this.draw();
+                    if (this.checkWin()) { this.gameWon = true; this.statusEl.innerText = '胜利！'; }
+                    this.minesLeft = this.totalMines - this.board.flat().filter(c=>c.isFlagged).length;
+                    this.minesLeftEl.innerText = this.minesLeft;
+                });
+                this.canvas.addEventListener('contextmenu', (e)=>{
+                    e.preventDefault();
+                    if (this.gameOver) return;
+                    let rect = this.canvas.getBoundingClientRect();
+                    let x = e.clientX - rect.left, y = e.clientY - rect.top;
+                    let col = Math.floor(x/this.gridSize), row = Math.floor(y/this.gridSize);
+                    let cell = this.board[row][col];
+                    if (!cell.isRevealed) {
+                        cell.isFlagged = !cell.isFlagged;
+                        this.minesLeft = this.totalMines - this.board.flat().filter(c=>c.isFlagged).length;
+                        this.minesLeftEl.innerText = this.minesLeft;
+                        this.draw();
+                    }
+                });
+            }
+            reset() {
+                this.initBoard(); this.gameOver = false; this.gameWon = false; this.firstClick = true;
+                this.minesLeft = this.totalMines; this.minesLeftEl.innerText = this.minesLeft;
+                this.statusEl.innerText = '准备'; this.draw();
+            }
+        }
+
+        // ========== 4. 过河游戏 ==========
+        class RiverGame {
+            constructor() {
+                this.canvas = document.getElementById('river-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.statusEl = document.getElementById('river-status');
+                this.stepsEl = document.getElementById('river-steps');
+                this.gridSize = 40; this.rows = 10; this.cols = 8;
+                this.player = {x:3, y:0}; this.steps = 0; this.gameOver = false; this.gameWon = false;
+                this.map = this.generateMap();
+                this.initEvents();
+                this.draw();
+            }
+            generateMap() {
+                let map = Array(this.rows).fill().map(()=>Array(this.cols).fill(0));
+                map[0][3]=2; map[this.rows-1][3]=3;
+                let x=3, y=0;
+                while (y < this.rows-1) {
+                    if (map[y][x]===0) map[y][x]=1;
+                    let dirs = []; if (y<this.rows-1) dirs.push('down'); if (x>0) dirs.push('left'); if (x<this.cols-1) dirs.push('right');
+                    if (dirs.length===0) break;
+                    let d = dirs[Math.floor(Math.random()*dirs.length)];
+                    if (d==='down') y++; else if (d==='left') { x--; y++; } else { x++; y++; }
+                }
+                map[this.rows-1][3]=3;
+                for (let i=0;i<15;i++) { let rx=Math.floor(Math.random()*this.cols), ry=Math.floor(Math.random()*this.rows); if (map[ry][rx]===0) map[ry][rx]=1; }
+                return map;
+            }
+            draw() {
+                this.ctx.clearRect(0,0,400,500);
+                for (let y=0; y<this.rows; y++) for (let x=0; x<this.cols; x++) {
+                    let cx=x*40, cy=y*40;
+                    if (this.map[y][x]===0) this.ctx.fillStyle='#1e90ff';
+                    else if (this.map[y][x]===1) this.ctx.fillStyle='#333';
+                    else if (this.map[y][x]===2) this.ctx.fillStyle='#4CAF50';
+                    else if (this.map[y][x]===3) this.ctx.fillStyle='#FFD700';
+                    this.ctx.fillRect(cx,cy,39,39);
+                    this.ctx.strokeStyle='#2a2a4a'; this.ctx.strokeRect(cx,cy,40,40);
+                }
+                this.ctx.fillStyle='#0f0';
+                this.ctx.fillRect(this.player.x*40+5, this.player.y*40+5,30,30);
+                this.ctx.fillStyle='#fff'; this.ctx.font='bold 20px Arial'; this.ctx.textAlign='center'; this.ctx.textBaseline='middle';
+                this.ctx.fillText('P', this.player.x*40+20, this.player.y*40+20);
+            }
+            move(dx, dy) {
+                if (this.gameOver||this.gameWon) return;
+                let nx = this.player.x+dx, ny = this.player.y+dy;
+                if (nx<0||nx>=this.cols||ny<0||ny>=this.rows) return;
+                let cell = this.map[ny][nx];
+                if (cell===1||cell===2||cell===3) {
+                    this.player.x=nx; this.player.y=ny; this.steps++; this.stepsEl.innerText=this.steps;
+                    if (cell===3) { this.gameWon=true; this.statusEl.innerText='胜利！'; this.statusEl.className='game-status status-won'; }
+                    else { this.statusEl.innerText='游戏中'; this.statusEl.className='game-status status-playing'; }
+                } else if (cell===0) {
+                    this.gameOver=true; this.statusEl.innerText='掉入河水'; this.statusEl.className='game-status status-lost';
+                }
+                this.draw();
+            }
+            initEvents() {
+                document.getElementById('river-start').addEventListener('click',()=>this.reset());
+                document.getElementById('river-restart').addEventListener('click',()=>this.reset());
+                document.querySelectorAll('#river-game .dpad-btn[data-direction]').forEach(btn=>{
+                    btn.addEventListener('click',(e)=>{
+                        let d=btn.dataset.direction;
+                        if (d==='up') this.move(0,-1); if (d==='down') this.move(0,1);
+                        if (d==='left') this.move(-1,0); if (d==='right') this.move(1,0);
+                    });
+                });
+                document.addEventListener('keydown',(e)=>{
+                    if (e.key==='ArrowUp') { this.move(0,-1); e.preventDefault(); }
+                    if (e.key==='ArrowDown') { this.move(0,1); e.preventDefault(); }
+                    if (e.key==='ArrowLeft') { this.move(-1,0); e.preventDefault(); }
+                    if (e.key==='ArrowRight') { this.move(1,0); e.preventDefault(); }
+                });
+                let touchX,touchY;
+                this.canvas.addEventListener('touchstart',(e)=>{ e.preventDefault(); touchX=e.touches[0].clientX; touchY=e.touches[0].clientY; },{passive:false});
+                this.canvas.addEventListener('touchend',(e)=>{
+                    e.preventDefault();
+                    let dx=e.changedTouches[0].clientX-touchX, dy=e.changedTouches[0].clientY-touchY;
+                    if (Math.abs(dx)>30||Math.abs(dy)>30) {
+                        if (Math.abs(dx)>Math.abs(dy)) { if (dx>0) this.move(1,0); else this.move(-1,0); }
+                        else { if (dy>0) this.move(0,1); else this.move(0,-1); }
+                    }
+                },{passive:false});
+            }
+            reset() {
+                this.player = {x:3,y:0}; this.steps=0; this.gameOver=false; this.gameWon=false;
+                this.map = this.generateMap();
+                this.statusEl.innerText='准备开始'; this.statusEl.className='game-status';
+                this.stepsEl.innerText='0'; this.draw();
+            }
+        }
+
+        // ========== 5. 飞机躲避 ==========
+        class PlaneGame {
+            constructor() {
+                this.canvas = document.getElementById('plane-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.scoreEl = document.getElementById('plane-score');
+                this.statusEl = document.getElementById('plane-status');
+                this.gameWidth = 400; this.gameHeight = 600;
+                this.player = { x:200, y:500, width:30, height:40, speed:5 };
+                this.enemies = []; this.score = 0; this.gameOver = false; this.isPaused = false;
+                this.enemySpawnRate = 1000; this.lastEnemySpawn = 0; this.speedMultiplier = 1;
+                this.gameStartTime = 0; this.lastTime = 0;
+                this.initEvents(); this.draw();
+            }
+            drawBackground() {
+                let grad = this.ctx.createLinearGradient(0,0,0,600); grad.addColorStop(0,'#0a0a2a'); grad.addColorStop(0.5,'#1a1a4a'); grad.addColorStop(1,'#0a0a2a');
+                this.ctx.fillStyle = grad; this.ctx.fillRect(0,0,400,600);
+                this.ctx.fillStyle = '#fff';
+                for (let i=0;i<50;i++) { let x = (i*17)%400, y = (i*23)%600, s = Math.random()*2+1; this.ctx.beginPath(); this.ctx.arc(x,y,s,0,Math.PI*2); this.ctx.fill(); }
+            }
+            drawPlayer() {
+                this.ctx.save(); this.ctx.translate(this.player.x, this.player.y);
+                this.ctx.fillStyle = '#fff'; this.ctx.beginPath(); this.ctx.moveTo(0,-20); this.ctx.lineTo(-15,20); this.ctx.lineTo(15,20); this.ctx.closePath(); this.ctx.fill();
+                this.ctx.strokeStyle = '#0ff'; this.ctx.lineWidth = 2; this.ctx.stroke();
+                this.ctx.restore();
+            }
+            drawEnemy(e) {
+                this.ctx.save(); this.ctx.translate(e.x, e.y);
+                this.ctx.fillStyle = '#f55'; this.ctx.beginPath(); this.ctx.moveTo(0, e.height/2); this.ctx.lineTo(-e.width/2, -e.height/2); this.ctx.lineTo(e.width/2, -e.height/2); this.ctx.closePath(); this.ctx.fill();
+                this.ctx.restore();
+            }
+            draw() {
+                this.drawBackground();
+                for (let e of this.enemies) this.drawEnemy(e);
+                this.drawPlayer();
+                this.ctx.fillStyle = '#fff'; this.ctx.font = '24px Arial'; this.ctx.fillText('得分:'+this.score, 20,40);
+                if (this.gameOver) {
+                    this.ctx.fillStyle = 'rgba(0,0,0,0.7)'; this.ctx.fillRect(0,0,400,600);
+                    this.ctx.fillStyle = '#f55'; this.ctx.font = 'bold 48px Arial'; this.ctx.textAlign='center'; this.ctx.fillText('游戏结束',200,280);
+                    this.ctx.fillStyle = '#fff'; this.ctx.font = '32px Arial'; this.ctx.fillText('得分:'+this.score,200,360);
+                }
+            }
+            spawnEnemy() {
+                let w = 20+Math.random()*20, h = 30+Math.random()*20;
+                this.enemies.push({ x: Math.random()*(400-w)+w/2, y: -50, width: w, height: h, speed: 2+Math.random()*3 });
+            }
+            checkCollision() {
+                for (let e of this.enemies) {
+                    if (Math.abs(this.player.x - e.x) < (this.player.width/2 + e.width/2) &&
+                        Math.abs(this.player.y - e.y) < (this.player.height/2 + e.height/2)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            update() {
+                if (this.gameOver || this.isPaused) return;
+                // 移动敌机
+                for (let i=this.enemies.length-1; i>=0; i--) {
+                    let e = this.enemies[i];
+                    e.y += e.speed * this.speedMultiplier;
+                    if (e.y > 700) this.enemies.splice(i,1);
+                }
+                if (this.checkCollision()) { this.gameOver = true; this.statusEl.innerText='游戏结束'; this.statusEl.className='game-status status-lost'; return; }
+                // 得分
+                let now = Date.now();
+                if (this.gameStartTime===0) this.gameStartTime = now;
+                this.score = Math.floor((now - this.gameStartTime)/1000);
+                this.scoreEl.innerText = this.score;
+                this.speedMultiplier = 1 + Math.floor(this.score/10)*0.2;
+                // 生成敌机
+                if (now - this.lastEnemySpawn > this.enemySpawnRate / this.speedMultiplier) {
+                    this.spawnEnemy(); this.lastEnemySpawn = now;
+                    if (Math.random()<0.3) setTimeout(()=>this.spawnEnemy(),200);
+                }
+            }
+            initEvents() {
+                document.getElementById('plane-start').addEventListener('click',()=>this.start());
+                document.getElementById('plane-pause').addEventListener('click',()=>this.togglePause());
+                document.getElementById('plane-restart').addEventListener('click',()=>this.reset());
+                document.querySelectorAll('#plane-game .plane-btn').forEach(btn=>{
+                    btn.addEventListener('click',(e)=>{
+                        let dir = btn.dataset.direction;
+                        if (dir==='left') this.player.x = Math.max(this.player.width/2, this.player.x - this.player.speed*2);
+                        if (dir==='right') this.player.x = Math.min(400 - this.player.width/2, this.player.x + this.player.speed*2);
+                    });
+                });
+                document.addEventListener('keydown',(e)=>{
+                    if (this.gameOver||this.isPaused) return;
+                    if (e.key==='ArrowLeft'||e.key==='a'||e.key==='A') { this.player.x = Math.max(this.player.width/2, this.player.x - this.player.speed); e.preventDefault(); }
+                    if (e.key==='ArrowRight'||e.key==='d'||e.key==='D') { this.player.x = Math.min(400-this.player.width/2, this.player.x + this.player.speed); e.preventDefault(); }
+                });
+                let touchStartX, touchMoveX;
+                this.canvas.addEventListener('touchstart',(e)=>{ e.preventDefault(); touchStartX = e.touches[0].clientX; touchMoveX = this.player.x; showTouchIndicator(touchStartX, e.touches[0].clientY); },{passive:false});
+                this.canvas.addEventListener('touchmove',(e)=>{ e.preventDefault(); let dx = e.touches[0].clientX - touchStartX; this.player.x = Math.max(this.player.width/2, Math.min(400-this.player.width/2, touchMoveX + dx*1.5)); },{passive:false});
+            }
+            start() { if (this.gameOver) this.reset(); this.isPaused = false; this.gameOver = false; this.gameStartTime = Date.now(); this.loop(); }
+            togglePause() { this.isPaused = !this.isPaused; if (!this.isPaused) this.loop(); }
+            reset() {
+                this.player = { x:200, y:500, width:30, height:40, speed:5 };
+                this.enemies = []; this.score = 0; this.gameOver = false; this.isPaused = false;
+                this.speedMultiplier = 1; this.lastEnemySpawn = 0; this.gameStartTime = 0;
+                this.scoreEl.innerText = '0'; this.statusEl.innerText = '准备'; this.statusEl.className = 'game-status';
+                this.draw();
+            }
+            loop() {
+                if (this.gameOver || this.isPaused) return;
+                this.update();
+                this.draw();
+                requestAnimationFrame(() => this.loop());
+            }
+        }
+
+        // ========== 启动所有游戏 ==========
+        window.onload = function() {
+            const tetris = new TetrisGame();
+            const snake = new SnakeGame();
+            const minesweeper = new MinesweeperGame();
+            const river = new RiverGame();
+            const plane = new PlaneGame();
+            // 默认开始俄罗斯方块
+            tetris.start();
+        };
+    </script>
+</body>
+</html>
